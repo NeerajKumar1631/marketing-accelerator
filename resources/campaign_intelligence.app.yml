@@ -1,0 +1,23 @@
+# The Streamlit app (pages 1–4) as code. Same settings you clicked in Steps 8–9, now reviewable in Git.
+# The app's environment variables stay in app/app.yaml.
+resources:
+  apps:
+    campaign_intelligence:
+      name: campaign-intelligence
+      description: Campaign Intelligence & GenAI Copy Studio (white-label CMO demo, synthetic data).
+      source_code_path: ../app
+
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+        - name: serving-endpoint
+          serving_endpoint:
+            name: ${var.llm_endpoint}
+            permission: CAN_QUERY
+        - name: genie-space
+          genie_space:
+            name: Campaign Intelligence · Ask Your Data
+            space_id: ${var.genie_space_id}
+            permission: CAN_RUN

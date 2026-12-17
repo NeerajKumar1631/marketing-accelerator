@@ -1,0 +1,42 @@
+# Databricks Asset Bundle: the WHOLE project as code (PDF golden rule: "everything is code").
+# One command (or one click in the workspace) deploys the data pipeline job AND the Streamlit app.
+#   databricks bundle validate     -> checks this file
+#   databricks bundle deploy       -> uploads code, creates/updates the job and the app
+#   databricks bundle run marketing_pipeline   -> runs the pipeline
+#   databricks bundle run campaign_intelligence -> (re)starts the app with the new code
+bundle:
+  name: marketing-accelerator
+
+include:
+  - resources/*.yml
+
+# Variables = the only things that change between environments or clients.
+variables:
+  catalog:
+    description: Unity Catalog catalog the pipeline reads and writes.
+    default: marketing_accel
+  warehouse_id:
+    description: SQL warehouse used by the app (found by name, so no IDs are hard-coded).
+    lookup:
+      warehouse: "Serverless Starter Warehouse"
+  llm_endpoint:
+    description: Foundation Model endpoint used by ai_query and the Copy Studio.
+    default: databricks-meta-llama-3-3-70b-instruct
+  genie_space_id:
+    description: Genie space shown on the Ask Your Data page.
+    default: 01f1f92e5cf415058e285a5ef6ec3420
+
+targets:
+  # dev: your personal copy. Job names get a "[dev <you>]" prefix and schedules are paused automatically.
+  dev:
+    mode: development
+    default: true
+
+  # prod: the "real" deployment a client would use. Same code, its own folder, runs as you.
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE

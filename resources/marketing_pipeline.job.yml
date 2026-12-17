@@ -1,0 +1,79 @@
+# Lakeflow Job: runs the notebooks in order, as a DAG (directed acyclic graph).
+#
+#   01_generate ─► 02_bronze ─► 03_silver ─► 04_gold ─► 05_ai_feedback ─► reconcile ─┬─► 06_copy_studio
+#                                                                        (quality gate) └─► 07_genie_prep
+#
+# reconcile is the GATE: if any KPI check fails it raises an error, the job stops, and 06/07 never run.
+# No task has a cluster: on Free Edition every task runs on serverless compute.
+resources:
+  jobs:
+    marketing_pipeline:
+      name: marketing-accelerator-pipeline
+      description: Builds Bronze → Silver → Gold, enriches feedback with AI, checks every KPI with
+        reconcile.sql, then generates Copy Studio variants and Genie metadata.
+
+      # Job parameters reach every notebook as a widget (00_config reads `catalog`).
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+
+      # Daily at 06:00. Paused: turn it on in the Jobs UI when you want it (in dev it's always paused).
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: Asia/Kolkata
+        pause_status: PAUSED
+
+      max_concurrent_runs: 1          # two runs writing the same tables at once would clash
+      timeout_seconds: 7200
+
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
+
+      tags:
+        project: marketing-accelerator
+        layer: medallion
+
+      tasks:
+        - task_key: generate_source_data
+          notebook_task:
+            notebook_path: ../src/01_generate_synthetic_data.py
+
+        - task_key: bronze_clone
+          depends_on: [{ task_key: generate_source_data }]
+          notebook_task:
+            notebook_path: ../src/02_clone_and_explore.py
+
+        - task_key: silver
+          depends_on: [{ task_key: bronze_clone }]
+          notebook_task:
+            notebook_path: ../src/03_silver_layer.py
+
+        - task_key: gold
+          depends_on: [{ task_key: silver }]
+          notebook_task:
+            notebook_path: ../src/04_gold_tables.py
+
+        - task_key: ai_feedback
+          depends_on: [{ task_key: gold }]
+          max_retries: 1                     # AI endpoints can hiccup: retry once
+          min_retry_interval_millis: 60000
+          notebook_task:
+            notebook_path: ../src/05_ai_feedback.py
+
+        - task_key: reconcile_gate
+          depends_on: [{ task_key: ai_feedback }]
+          notebook_task:
+            notebook_path: ../tests/reconcile.sql
+
+        - task_key: copy_studio
+          depends_on: [{ task_key: reconcile_gate }]
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          notebook_task:
+            notebook_path: ../src/06_copy_studio_ai.py
+
+        - task_key: genie_prep
+          depends_on: [{ task_key: reconcile_gate }]
+          notebook_task:
+            notebook_path: ../src/07_genie_prep.py

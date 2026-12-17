@@ -1,0 +1,21 @@
+# Databricks Apps configuration: how to start the app and which settings it gets.
+# Values here are the "white-label" knobs: change CLIENT_NAME / BRAND_COLOR for another client, no code change.
+command: ["streamlit", "run", "app.py"]
+
+env:
+  - name: DATABRICKS_WAREHOUSE_ID   # filled in by Databricks from the app's "sql-warehouse" resource
+    valueFrom: sql-warehouse
+  - name: CATALOG
+    value: "marketing_accel"
+  - name: SCHEMA
+    value: "marketing"
+  - name: CLIENT_NAME
+    value: "Northwind Outfitters (demo)"
+  - name: BRAND_COLOR
+    value: "#1F6FEB"
+  - name: GENIE_SPACE_ID            # used by page 4 (Ask Your Data)
+    value: "01f1f92e5cf415058e285a5ef6ec3420"
+  - name: LLM_ENDPOINT              # used by page 3 Live Mode
+    value: "databricks-meta-llama-3-3-70b-instruct"
+  - name: DEMO_MODE_DEFAULT         # "true" = the app opens in Demo Mode (PDF: Demo Mode first)
+    value: "true"

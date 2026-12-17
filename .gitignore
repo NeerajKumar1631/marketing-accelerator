@@ -1,0 +1,11 @@
+# Bundle state and local build files: never commit
+.databricks/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+# Secrets: never commit (the app gets credentials from its service principal, not files)
+.env
+*.pem
+.databrickscfg
